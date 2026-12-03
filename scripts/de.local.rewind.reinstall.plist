@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>de.local.rewind.reinstall</string>
+
+  <!-- Startet das Reinstall-Skript. Das Skript entscheidet selbst, ob neu
+       installiert wird (nur wenn fällig UND iPhone erreichbar). -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/bennyHerdt/myApps/rewind/scripts/weekly-reinstall.sh</string>
+  </array>
+
+  <!-- Täglich um 11:00. Zum Ändern: Hour/Minute anpassen und Job neu laden
+       (scripts/install-launchd.sh). Verpasste Läufe (Mac war aus) holt
+       launchd beim nächsten Aufwachen nach. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>11</integer>
+    <key>Minute</key><integer>0</integer>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <false/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/bennyHerdt/.cache/rewind-reinstall/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/bennyHerdt/.cache/rewind-reinstall/launchd.err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/bennyHerdt/.cocoapods-gems/wrapper</string>
+  </dict>
+</dict>
+</plist>

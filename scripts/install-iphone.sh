@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Baut Rewind (Release, JS eingebettet) und installiert es per Kabel auf ein angeschlossenes iPhone.
-# Nutzung:  npm run ios:device            -> nimmt das einzige angeschlossene iPhone
+# Baut Rewind (Release, JS eingebettet) und installiert es per Kabel ODER WLAN auf ein iPhone.
+# Nutzung:  npm run ios:device            -> nimmt das einzige erreichbare iPhone
 #           npm run ios:device -- <UDID>  -> bei mehreren iPhones eins auswählen
 # Voraussetzungen: Xcode, Apple-ID in Xcode (Personal Team reicht), iPhone entsperrt + Entwicklermodus an.
+# WLAN: iPhone einmal per Kabel koppeln und in Xcode → Window → Devices and Simulators →
+#       iPhone auswählen → "Connect via network" aktivieren. Danach reicht gleiches WLAN.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,7 +12,7 @@ cd "$(dirname "$0")/.."
 [ -d "$HOME/.cocoapods-gems/wrapper" ] && export PATH="$HOME/.cocoapods-gems/wrapper:$PATH"
 export LANG="${LANG:-en_US.UTF-8}"
 
-# 1) Angeschlossene echte iPhones finden
+# 1) Erreichbare echte iPhones finden (Kabel oder WLAN)
 DEVICES_JSON="$(mktemp)"
 xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
 UDID="${1:-}"
@@ -21,14 +23,20 @@ d = json.load(open(sys.argv[1]))
 for dev in d.get("result", {}).get("devices", []):
     hw = dev.get("hardwareProperties", {})
     cp = dev.get("connectionProperties", {})
-    # nur echte iPhones, die gerade per Kabel angeschlossen sind
-    if hw.get("reality") != "simulated" and hw.get("platform") == "iOS" and cp.get("transportType") == "wired":
-        print(hw.get("udid"), "|", dev.get("deviceProperties", {}).get("name"), "|", cp.get("pairingState"))
+    # echte iPhones, erreichbar per Kabel (wired) oder WLAN (localNetwork)
+    if hw.get("reality") == "simulated" or hw.get("platform") != "iOS":
+        continue
+    if cp.get("transportType") not in ("wired", "localNetwork"):
+        continue
+    # WLAN-Geräte nur, wenn der Tunnel gerade steht (sonst nicht installierbar)
+    if cp.get("transportType") == "localNetwork" and cp.get("tunnelState") not in ("connected", "available"):
+        continue
+    print(hw.get("udid"), "|", dev.get("deviceProperties", {}).get("name"), "|", cp.get("pairingState"))
 EOF
 )"
   COUNT="$(printf '%s\n' "$mapfile_out" | grep -c . || true)"
   if [ "$COUNT" = "0" ]; then
-    echo "Kein iPhone gefunden. Per Kabel anschließen, entsperren und 'Diesem Computer vertrauen' bestätigen." >&2
+    echo "Kein iPhone gefunden. Per Kabel anschließen und entsperren, oder fürs WLAN: iPhone im gleichen Netz, in Xcode 'Connect via network' aktiviert, iPhone entsperrt." >&2
     exit 1
   elif [ "$COUNT" != "1" ]; then
     echo "Mehrere iPhones gefunden – bitte eins angeben: npm run ios:device -- <UDID>" >&2
